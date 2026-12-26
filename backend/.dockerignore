@@ -1,0 +1,14 @@
+# Secrets / credentials
+**/service.json
+**/*.env
+.env
+.env.*
+
+# Dependencies & VCS
+**/node_modules
+.git
+.gitignore
+
+# Build output & logs
+dist
+*.log

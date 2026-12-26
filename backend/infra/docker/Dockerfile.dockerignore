@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.gitignore
+.env
+.env.*
+infra
+*.md
+schema_documentation.html
+scripts
+**/service.json
+**/*.env

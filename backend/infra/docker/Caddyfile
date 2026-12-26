@@ -1,0 +1,12 @@
+# Reverse proxy + automatic HTTPS (Let's Encrypt). Domains come from the env file (API_DOMAIN, MEDIA_DOMAIN).
+# DNS A records for both must point at this VM, and ports 80/443 must be open in the GCP firewall.
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:4000
+}
+
+# MinIO S3 API: pre-signed URLs point here (S3_PUBLIC_ENDPOINT=https://<MEDIA_DOMAIN>).
+# Caddy keeps the original Host header, which the signature is validated against.
+{$MEDIA_DOMAIN} {
+	reverse_proxy minio:9000
+}

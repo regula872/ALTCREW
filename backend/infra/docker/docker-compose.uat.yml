@@ -1,0 +1,38 @@
+# UAT: production image, external/managed PostgreSQL (no db container). Run from the repo root:
+#   docker compose -f infra/docker/docker-compose.uat.yml --env-file infra/env/uat.env up -d --build
+# All configuration/secrets come from ../env/uat.env (env_file) - nothing is set in this file.
+# Later: replace the env file with your secret manager / vault injection.
+name: altcrew-uat
+
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    env_file: ../env/uat.env
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"   # S3 API (pre-signed URLs point here)
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      target: runtime
+    image: altcrew-backend:uat
+    restart: unless-stopped
+    env_file: ../env/uat.env
+    ports:
+      - "${PORT:-4000}:4000"
+    depends_on:
+      minio:
+        condition: service_started
+    volumes:
+      - data:/data
+
+volumes:
+  minio-data:
+  data:

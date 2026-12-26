@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alt Crew Athletic Platform — Database Schema Specification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #090b0e;
+      --card-bg: #12161c;
+      --card-border: #1f2732;
+      --accent: #ff4713;
+      --accent-glow: rgba(255, 71, 19, 0.25);
+      --green: #00e676;
+      --blue: #2979ff;
+      --purple: #d500f9;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --code-bg: #0d1117;
+      --border: #232d3b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 0;
+    }
+
+    /* Fixed Top Control Bar */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(9, 11, 14, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.5px;
+    }
+
+    .badge-pill {
+      background: rgba(255, 71, 19, 0.15);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .actions-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 12px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      background: #ff5c2b;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #1c2430;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: #253040;
+      border-color: #3b495e;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* Header */
+    header.doc-header {
+      margin-bottom: 48px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1.doc-title {
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 16px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-item strong {
+      color: var(--text);
+    }
+
+    /* Table of contents grid */
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    .toc-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toc-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .toc-num {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .toc-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .toc-badge {
+      font-size: 0.75rem;
+      background: #1e2633;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: var(--text-muted);
+    }
+
+    /* Section Styles */
+    section.module-section {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 40px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .module-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .module-title-wrap h2 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .table-container {
+      margin-top: 24px;
+      margin-bottom: 24px;
+    }
+
+    .table-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .table-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    /* Tables */
+    .data-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    table.data-table th {
+      background: #181f2a;
+      color: #cbd5e1;
+      padding: 12px 16px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #1a222e;
+      vertical-align: top;
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Code Tags */
+    code, .code-type {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #38bdf8;
+      border: 1px solid #1e2837;
+    }
+
+    .col-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .badge-pk {
+      background: rgba(255, 71, 19, 0.15);
+      color: #ff5722;
+      border: 1px solid #ff5722;
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .badge-fk {
+      background: rgba(41, 121, 255, 0.15);
+      color: #60a5fa;
+      border: 1px solid #2563eb;
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .badge-jsonb {
+      background: rgba(213, 0, 249, 0.15);
+      color: #e879f9;
+      border: 1px solid #c026d3;
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    /* Mermaid diagrams */
+    .mermaid-box {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    /* Code Block */
+    pre.sql-code {
+      background: #090c10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+
+    /* Print optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .top-bar, .actions-group, .toc-grid {
+        display: none !important;
+      }
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      section.module-section {
+        background: #ffffff !important;
+        border: 1px solid #cccccc !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+        margin-bottom: 24px !important;
+        padding: 16px !important;
+      }
+      table.data-table th {
+        background: #f1f5f9 !important;
+        color: #000000 !important;
+      }
+      table.data-table td {
+        color: #000000 !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+      }
+      h1.doc-title {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      code, .code-type {
+        background: #f8fafc !important;
+        color: #000000 !important;
+        border-color: #cbd5e1 !important;
+      }
+      .col-name {
+        color: #000000 !important;
+      }
+      pre.sql-code {
+        background: #f8fafc !important;
+        color: #000000 !important;
+        border-color: #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <div class="top-bar">
+    <div class="brand-title">
+      <span>⚡ ALT CREW</span>
+      <span class="badge-pill">Production Schema v1.0</span>
+    </div>
+    <div class="actions-group">
+      <button class="btn btn-secondary" onclick="downloadMarkdown()">
+        📥 Download Markdown (.md)
+      </button>
+      <button class="btn btn-secondary" onclick="downloadSQL()">
+        💾 Download SQL (.sql)
+      </button>
+      <button class="btn btn-primary" onclick="window.print()">
+        🖨️ Print / Save as PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="doc-header">
+      <h1 class="doc-title">Alt Crew Athletic Platform</h1>
+      <p style="font-size: 1.15rem; color: var(--text-muted);">Master Modular PostgreSQL Database Specification & Technical Data Dictionary</p>
+      <div class="doc-meta">
+        <div class="meta-item">📦 Database: <strong>AltCrew / Altcrew</strong></div>
+        <div class="meta-item">🐘 Engine: <strong>PostgreSQL 15+ / 16</strong></div>
+        <div class="meta-item">📁 Target: <strong>server/src/modules/</strong></div>
+        <div class="meta-item">🛡️ Integrity: <strong>HMAC-SHA256 & Legal-Hold</strong></div>
+        <div class="meta-item">📅 Published: <strong>2026-10-12</strong></div>
+      </div>
+    </header>
+
+    <!-- Table of Contents Cards -->
+    <div class="toc-grid">
+      <a href="#module-1" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 01</div>
+          <div class="toc-title">Auth & Athlete Profiles</div>
+        </div>
+        <span class="toc-badge">4 Tables</span>
+      </a>
+      <a href="#module-2" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 02</div>
+          <div class="toc-title">Events & Sessions</div>
+        </div>
+        <span class="toc-badge">2 Tables</span>
+      </a>
+      <a href="#module-3" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 03</div>
+          <div class="toc-title">Tickets & Pace Groups</div>
+        </div>
+        <span class="toc-badge">2 Tables</span>
+      </a>
+      <a href="#module-4" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 04</div>
+          <div class="toc-title">Communities & Hubs</div>
+        </div>
+        <span class="toc-badge">4 Tables</span>
+      </a>
+      <a href="#module-5" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 05</div>
+          <div class="toc-title">Waivers & Gate Check-In</div>
+        </div>
+        <span class="toc-badge">3 Tables</span>
+      </a>
+      <a href="#module-6" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 06</div>
+          <div class="toc-title">Shoe Locker & Odometer</div>
+        </div>
+        <span class="toc-badge">1 Table</span>
+      </a>
+      <a href="#module-7" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 07</div>
+          <div class="toc-title">Flash Vault & Face AI</div>
+        </div>
+        <span class="toc-badge">2 Tables</span>
+      </a>
+      <a href="#module-8" class="toc-card">
+        <div>
+          <div class="toc-num">MODULE 08</div>
+          <div class="toc-title">Notifications & Alerts</div>
+        </div>
+        <span class="toc-badge">1 Table</span>
+      </a>
+    </div>
+
+    <!-- Entity Relationship Diagram -->
+    <section class="module-section">
+      <div class="module-header">
+        <div class="module-title-wrap">
+          <h2>📊 Entity-Relationship Architecture</h2>
+          <div class="module-subtitle">High-Level Visual Model of Foreign Keys & Cardinality</div>
+        </div>
+      </div>
+      <div class="mermaid-box">
+        <pre class="mermaid">
+erDiagram
+    app_users ||--|| profiles : "has profile (1:1)"
+    app_users ||--o{ user_activity_interests : "interested in (1:N)"
+    app_users ||--o{ shoes : "owns shoes (1:N)"
+    app_users ||--o{ tickets : "purchases (1:N)"
+    app_users ||--o{ signed_waivers : "executes (1:N)"
+    app_users ||--o{ community_members : "belongs to (1:N)"
+
+    communities ||--o{ app_events : "hosts (1:N)"
+    communities ||--o{ community_members : "includes (1:N)"
+    communities ||--o{ community_announcements : "publishes (1:N)"
+    communities ||--o{ community_staff : "authorizes (1:N)"
+
+    app_events ||--o{ tickets : "issues (1:N)"
+    app_events ||--o{ pace_pals : "features (1:N)"
+    app_events ||--o{ waivers : "requires (1:N)"
+    app_events ||--o{ event_chat_messages : "contains (1:N)"
+    app_events ||--|| flash_albums : "archives to (1:1)"
+    app_events ||--o{ album_photos : "contains photos (1:N)"
+
+    tickets ||--o| check_ins : "validated at gate (1:1)"
+    tickets ||--o| signed_waivers : "linked to (1:1)"
+
+    notifications }o--|| app_users : "delivered to (N:1)"
+        </pre>
+      </div>
+    </section>
+
+    <!-- MODULE 1 -->
+    <section id="module-1" class="module-section">
+      <div class="module-header">
+        <div class="module-title-wrap">
+          <h2>Module 1: Authentication & Athlete Profiles</h2>
+          <div class="module-subtitle">Backend: server/src/modules/auth · Types: auth.types.ts</div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="table-title">TABLE: app_users</div>
+        <div class="table-desc">Core user identity, credentials, roles, and registered push notification tokens.</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Default</th>
+                <th>Constraints</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="col-name">id</span> <span class="badge-pk">PK</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>—</td>
+                <td>PRIMARY KEY</td>
+                <td>Unique user identifier (UUID or custom string).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">phone_e164</span></td>
+                <td><span class="code-type">VARCHAR(32)</span></td>
+                <td>NULL</td>
+                <td>INDEX</td>
+                <td>Normalized E.164 phone number (+919876543210).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">email</span></td>
+                <td><span class="code-type">CITEXT</span></td>
+                <td>NULL</td>
+                <td>UNIQUE, INDEX</td>
+                <td>Case-insensitive login and account email.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">role</span></td>
+                <td><span class="code-type">VARCHAR(32)</span></td>
+                <td>'attendee'</td>
+                <td>NOT NULL</td>
+                <td>Access authorization: 'attendee' or 'organiser'.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">is_active</span></td>
+                <td><span class="code-type">BOOLEAN</span></td>
+                <td>true</td>
+                <td>NOT NULL</td>
+                <td>Account status flag.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">push_tokens</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Registered Expo / FCM push tokens.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">notifications</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>In-app notification cache.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">created_at</span></td>
+                <td><span class="code-type">TIMESTAMPTZ</span></td>
+                <td>NOW()</td>
+                <td>NOT NULL</td>
+                <td>Account creation timestamp.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">updated_at</span></td>
+                <td><span class="code-type">TIMESTAMPTZ</span></td>
+                <td>NOW()</td>
+                <td>NOT NULL</td>
+                <td>Auto-updated via trigger.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="table-title">TABLE: profiles</div>
+        <div class="table-desc">Athlete public bio, avatar, location selector coordinates, and community memberships.</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Default</th>
+                <th>Constraints</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="col-name">id</span> <span class="badge-pk">PK</span> <span class="badge-fk">FK</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>—</td>
+                <td>REFERENCES app_users(id) ON DELETE CASCADE</td>
+                <td>Foreign key to app_users table.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">display_name</span></td>
+                <td><span class="code-type">VARCHAR(128)</span></td>
+                <td>'Athlete'</td>
+                <td>NOT NULL</td>
+                <td>Public display name.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">avatar_url</span></td>
+                <td><span class="code-type">TEXT</span></td>
+                <td>''</td>
+                <td>—</td>
+                <td>High-res avatar image URL.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">bio</span></td>
+                <td><span class="code-type">TEXT</span></td>
+                <td>''</td>
+                <td>—</td>
+                <td>Athlete bio and philosophy.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">location_city</span></td>
+                <td><span class="code-type">VARCHAR(100)</span></td>
+                <td>'Chennai'</td>
+                <td>INDEX</td>
+                <td>Home city for event discovery.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">latitude</span></td>
+                <td><span class="code-type">DOUBLE PRECISION</span></td>
+                <td>13.0827</td>
+                <td>—</td>
+                <td>Latitude coordinate for distance sorting.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">longitude</span></td>
+                <td><span class="code-type">DOUBLE PRECISION</span></td>
+                <td>80.2707</td>
+                <td>—</td>
+                <td>Longitude coordinate for distance sorting.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">shoes</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Shoe locker inventory snapshot.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">joined_community_ids</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Array of joined crew hub IDs.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">pacepals_show_name_default</span></td>
+                <td><span class="code-type">BOOLEAN</span></td>
+                <td>true</td>
+                <td>NOT NULL</td>
+                <td>Privacy toggle for Pace Pals rosters.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2 -->
+    <section id="module-2" class="module-section">
+      <div class="module-header">
+        <div class="module-title-wrap">
+          <h2>Module 2: Events & Community Sessions</h2>
+          <div class="module-subtitle">Backend: server/src/modules/events · Types: event.types.ts</div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="table-title">TABLE: app_events</div>
+        <div class="table-desc">Primary workout engine supporting 8 modular sections, ticketing, route distance, and location feeds.</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Default</th>
+                <th>Constraints</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="col-name">id</span> <span class="badge-pk">PK</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>—</td>
+                <td>PRIMARY KEY</td>
+                <td>Event ID (e.g. evt_1791629324905).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">title</span></td>
+                <td><span class="code-type">VARCHAR(255)</span></td>
+                <td>—</td>
+                <td>NOT NULL</td>
+                <td>Session headline title.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">community_id</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>—</td>
+                <td>NOT NULL, INDEX</td>
+                <td>Hosting crew hub ID.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">activity</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>'Running'</td>
+                <td>NOT NULL, INDEX</td>
+                <td>Discipline (Running, Cycling, Trekking, etc.).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">date</span></td>
+                <td><span class="code-type">VARCHAR(32)</span></td>
+                <td>—</td>
+                <td>NOT NULL, INDEX</td>
+                <td>Event date in YYYY-MM-DD format.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">time</span></td>
+                <td><span class="code-type">VARCHAR(32)</span></td>
+                <td>—</td>
+                <td>NOT NULL</td>
+                <td>Gate reporting time (06:00 AM).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">distance_km</span></td>
+                <td><span class="code-type">NUMERIC(6, 2)</span></td>
+                <td>0.00</td>
+                <td>NOT NULL</td>
+                <td>Workout course distance.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">meeting_point</span></td>
+                <td><span class="code-type">TEXT</span></td>
+                <td>—</td>
+                <td>NOT NULL</td>
+                <td>Physical assembly point landmark.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">capacity</span></td>
+                <td><span class="code-type">INT</span></td>
+                <td>50</td>
+                <td>NOT NULL</td>
+                <td>Maximum attendee pass limit.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">attendee_count</span></td>
+                <td><span class="code-type">INT</span></td>
+                <td>0</td>
+                <td>NOT NULL</td>
+                <td>Current booked attendees count.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">status</span></td>
+                <td><span class="code-type">VARCHAR(32)</span></td>
+                <td>'upcoming'</td>
+                <td>INDEX</td>
+                <td>Lifecycle: draft, upcoming, ongoing, completed, cancelled.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">ticket_types</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Array of TicketTypeOption (prices, quantities).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">levels</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Pace bands (Fast & Spicy, Cruiser).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">waiver</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'{}'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Embedded safety terms and disclaimer.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">section_toggles</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'{}'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Organizer section visibility controls.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">sponsors</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Brand partners and sponsors.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">agenda</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'[]'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Timeline and schedule milestones.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">logistics</span> <span class="badge-jsonb">JSONB</span></td>
+                <td><span class="code-type">JSONB</span></td>
+                <td>'{}'::jsonb</td>
+                <td>NOT NULL</td>
+                <td>Parking, hydration, bag drop, medical tent.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3 -->
+    <section id="module-3" class="module-section">
+      <div class="module-header">
+        <div class="module-title-wrap">
+          <h2>Module 3: Tickets, Gate Passes & Pace Groups</h2>
+          <div class="module-subtitle">Backend: server/src/modules/tickets · Types: ticket.types.ts</div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="table-title">TABLE: tickets</div>
+        <div class="table-desc">Tamper-proof gate passes sealed with HMAC-SHA256 signatures, expiration tracking, and WhatsApp pass delivery.</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="col-name">id</span> <span class="badge-pk">PK</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>PRIMARY KEY</td>
+                <td>Ticket Pass ID (e.g. ALT-TK-20413).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">event_id</span> <span class="badge-fk">FK</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>REFERENCES app_events(id) ON DELETE CASCADE</td>
+                <td>Associated event ID.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">user_id</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>NOT NULL, INDEX</td>
+                <td>Attendee user ID.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">qr_code</span></td>
+                <td><span class="code-type">TEXT</span></td>
+                <td>NOT NULL</td>
+                <td>Canonical QR code payload scanned at gate.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">qr_signature</span></td>
+                <td><span class="code-type">VARCHAR(128)</span></td>
+                <td>NOT NULL</td>
+                <td><strong>Cryptographic HMAC-SHA256 signature</strong> preventing counterfeit scans.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">status</span></td>
+                <td><span class="code-type">VARCHAR(32)</span></td>
+                <td>INDEX</td>
+                <td>'active', 'checked_in', or 'past'.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">checked_in_at</span></td>
+                <td><span class="code-type">TIMESTAMPTZ</span></td>
+                <td>—</td>
+                <td>Gate admission timestamp.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">waiver_signed</span></td>
+                <td><span class="code-type">BOOLEAN</span></td>
+                <td>NOT NULL</td>
+                <td>Whether compulsory waiver was signed.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">signature_record_id</span></td>
+                <td><span class="code-type">VARCHAR(128)</span></td>
+                <td>—</td>
+                <td>Foreign key to immutable signed_waivers table.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 5 -->
+    <section id="module-5" class="module-section">
+      <div class="module-header">
+        <div class="module-title-wrap">
+          <h2>Module 5: Digital Waivers & Gate Check-In</h2>
+          <div class="module-subtitle">Backend: server/src/modules/checkin-waivers · Types: checkin-waivers.types.ts</div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="table-title">TABLE: signed_waivers</div>
+        <div class="table-desc"><strong>Legal-Hold Audit Trail:</strong> Immutable electronic signatures executing terms prior to booking. Kept under legal hold even after user account deletion.</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="col-name">id</span> <span class="badge-pk">PK</span></td>
+                <td><span class="code-type">VARCHAR(128)</span></td>
+                <td>—</td>
+                <td>Audit Record ID (e.g. wv_rec_1791790065890_0435a988).</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">user_id</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>—</td>
+                <td>Signee user ID.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">is_immutable</span></td>
+                <td><span class="code-type">BOOLEAN</span></td>
+                <td>true</td>
+                <td><strong>Mandatory:</strong> Signatures cannot be edited or withdrawn.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">signature_svg</span></td>
+                <td><span class="code-type">TEXT</span></td>
+                <td>—</td>
+                <td>Vector path captured from digital signature pad.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">wording_fingerprint</span></td>
+                <td><span class="code-type">VARCHAR(128)</span></td>
+                <td>—</td>
+                <td><strong>SHA-256 fingerprint</strong> of exact terms signed.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">audit_hash_digest</span></td>
+                <td><span class="code-type">VARCHAR(128)</span></td>
+                <td>—</td>
+                <td>Cryptographic seal binding terms, signature, and time.</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">retention_status</span></td>
+                <td><span class="code-type">VARCHAR(64)</span></td>
+                <td>'retained_legal_hold'</td>
+                <td>Survives account deletion for legal protection.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 6, 7, 8 SUMMARY -->
+    <section id="module-6" class="module-section">
+      <div class="module-header">
+        <div class="module-title-wrap">
+          <h2>Modules 6, 7 & 8: Gear, Photos & Alerts</h2>
+          <div class="module-subtitle">Shoe Locker (shoes) · Photo Vault (flash_albums, album_photos) · Alerts (notifications)</div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Table</th>
+                <th>Module</th>
+                <th>Primary Key</th>
+                <th>Key Columns & Logic</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="col-name">shoes</span></td>
+                <td>server/src/modules/shoes</td>
+                <td>id</td>
+                <td>user_id, brand, model, distance_km, wear_threshold_km, runs (JSONB)</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">flash_albums</span></td>
+                <td>server/src/modules/albums</td>
+                <td>event_id</td>
+                <td>event_title, status ('open'/'closed'), expires_at (24h timer), total_photos</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">album_photos</span></td>
+                <td>server/src/modules/albums</td>
+                <td>id</td>
+                <td>event_id, uri, face_count, faces (JSONB), matched_user_ids (JSONB)</td>
+              </tr>
+              <tr>
+                <td><span class="col-name">notifications</span></td>
+                <td>server/src/modules/notifications</td>
+                <td>id</td>
+                <td>user_id, title, message, category, read, action_screen, metadata (JSONB)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SQL Verification Box -->
+    <section class="module-section">
+      <div class="module-header">
+        <div class="module-title-wrap">
+          <h2>⚡ PSQL Verification Commands</h2>
+          <div class="module-subtitle">Direct CLI inspection for PostgreSQL</div>
+        </div>
+      </div>
+      <pre class="sql-code">
+-- Connect to database
+psql -U postgres -d AltCrew -h 192.168.88.10
+
+-- Verify all table row counts
+SELECT 
+  (SELECT count(*) FROM app_users) as users,
+  (SELECT count(*) FROM profiles) as profiles,
+  (SELECT count(*) FROM app_events) as events,
+  (SELECT count(*) FROM communities) as communities,
+  (SELECT count(*) FROM tickets) as tickets,
+  (SELECT count(*) FROM signed_waivers) as waivers;
+
+-- Inspect issued passes
+SELECT id, user_name, event_title, ticket_type_name, status, waiver_signed FROM tickets;
+      </pre>
+    </section>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      themeVariables: {
+        darkMode: true,
+        background: '#0d1117',
+        primaryColor: '#ff4713',
+        primaryTextColor: '#ffffff',
+        lineColor: '#38bdf8'
+      }
+    });
+
+    function downloadMarkdown() {
+      window.location.href = './SCHEMA_DOCUMENTATION.md';
+    }
+
+    function downloadSQL() {
+      window.location.href = './schema_modules.sql';
+    }
+  </script>
+</body>
+</html>

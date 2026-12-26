@@ -1,0 +1,78 @@
+# Dev: app (hot reload) + local PostgreSQL. Run from the repo root:
+#   docker compose -f infra/docker/docker-compose.dev.yml --env-file infra/env/dev.env up --build --watch
+# All configuration/secrets come from ../env/dev.env (env_file) - nothing is set in this file.
+# Later: replace the env file with your secret manager / vault injection.
+name: altcrew-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: ../env/dev.env
+    ports:
+      - "${DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    env_file: ../env/dev.env
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"   # S3 API (pre-signed URLs point here)
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      target: dev
+    restart: unless-stopped
+    env_file: ../env/dev.env
+    ports:
+      - "${PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    # Hot reload: `develop.watch` syncs host edits into the container (works reliably on
+    # macOS/Windows where bind-mount file events can be missed); `tsx watch` then restarts the app.
+    develop:
+      watch:
+        - action: sync
+          path: ../../src
+          target: /app/src
+          ignore:
+            - "**/*.sql"
+        - action: sync+restart
+          path: ../../src/database
+          target: /app/src/database
+        - action: sync
+          path: ../../tsconfig.json
+          target: /app/tsconfig.json
+        - action: rebuild
+          path: ../../package.json
+        - action: rebuild
+          path: ../../package-lock.json
+    volumes:
+      - data:/data
+
+volumes:
+  pgdata:
+  minio-data:
+  data:
